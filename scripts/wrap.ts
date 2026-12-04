@@ -67,7 +67,7 @@ function inline(html: string, dir: string): string {
       return '';
     })
     .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, (_, href: string) => `<style>${read(href).replace(/<\/style/gi, '<\\/style')}</style>`);
-  return moduleScript ? withoutExternalScript.replace('</body>', `    ${moduleScript}\n  </body>`) : withoutExternalScript;
+  return moduleScript ? withoutExternalScript.replace('</body>', () => `    ${moduleScript}\n  </body>`) : withoutExternalScript;
 }
 
 const file = pickChat();
