@@ -61,12 +61,15 @@ export function Canvas({ tone, image, fill, grain = true, children }: { tone: To
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const { width, height } = e!.contentRect;
+    const update = (width: number, height: number) => {
+      if (!width || !height) return;
       const s = Math.min(width / 1080, height / 1920);
       const h = Math.min(1920 * MAX_STRETCH, Math.max(1920, height / s));
       setBox({ s, x: (width - 1080 * s) / 2, y: Math.max(0, (height - h * s) / 2), h });
-    });
+    };
+    const rect = el.getBoundingClientRect();
+    update(rect.width, rect.height);
+    const ro = new ResizeObserver(([e]) => update(e!.contentRect.width, e!.contentRect.height));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
