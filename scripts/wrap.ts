@@ -60,10 +60,14 @@ function slugify(s: string): string {
 
 function inline(html: string, dir: string): string {
   const read = (src: string) => readFileSync(join(dir, src.replace(/^\//, '')), 'utf8');
-  return html
-    .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/g, (_, src: string) => `<script type="module">${read(src).replace(/<\/script/gi, '<\\/script')}</script>`)
-    .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, (_, href: string) => `<style>${read(href).replace(/<\/style/gi, '<\\/style')}</style>`)
-    .replace(/<link rel="icon" type="([^"]+)" href="([^"]+)"\s*\/?>/g, (_, type: string, href: string) => `<link rel="icon" type="${type}" href="data:${type};base64,${readFileSync(join(dir, href.replace(/^\//, ''))).toString('base64')}" />`);
+  let moduleScript = '';
+  const withoutExternalScript = html
+    .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/g, (_, src: string) => {
+      moduleScript = `<script type="module">${read(src).replace(/<\/script/gi, '<\\/script')}</script>`;
+      return '';
+    })
+    .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, (_, href: string) => `<style>${read(href).replace(/<\/style/gi, '<\\/style')}</style>`);
+  return moduleScript ? withoutExternalScript.replace('</body>', `    ${moduleScript}\n  </body>`) : withoutExternalScript;
 }
 
 const file = pickChat();
@@ -169,17 +173,27 @@ try {
   const hasOg = writeOg(deck, join(outDir, 'og.png'));
   const base = values.url ? values.url.replace(/\/+$/, '') + '/' : '';
   const desc = `${n(result.stats.totals.messages)} messages, ${result.stats.totals.activeMembers} people, one group chat. Tap through the year.`;
+  const iconPath = resolve('src/ui/assets/brand/church-symbol.png');
+  const faviconTag = existsSync(iconPath)
+    ? `<link rel="icon" type="image/png" href="data:image/png;base64,${readFileSync(iconPath).toString('base64')}" />`
+    : '';
   const meta = [
+    ...(faviconTag ? [faviconTag] : []),
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${desc}" />`,
     `<meta name="description" content="${desc}" />`,
     `<meta property="og:type" content="website" />`,
     ...(values.url ? [`<meta property="og:url" content="${base}" />`] : []),
     ...(hasOg ? [`<meta property="og:image" content="${base}og.png" />`, '<meta property="og:image:width" content="1200" />', '<meta property="og:image:height" content="630" />', '<meta name="twitter:card" content="summary_large_image" />', `<meta name="twitter:image" content="${base}og.png" />`] : []),
-    ...(values.url ? ['<script defer src="/_vercel/insights/script.js"></script>'] : []),
   ].join('\n    ');
   const html = inline(readFileSync(join(BUILD_DIR, 'index.html'), 'utf8'), BUILD_DIR).replace(/<title>.*?<\/title>/, `<title>${title}</title>\n    ${meta}`);
   writeFileSync(join(outDir, 'index.html'), html);
+  if (values.url) {
+    writeFileSync(
+      join(outDir, 'vercel.json'),
+      JSON.stringify({ rewrites: [{ source: '/(.*)', destination: '/index.html' }] }, null, 2) + '\n',
+    );
+  }
   if (!hasOg) console.log('OG image skipped (needs macOS with Swift).');
   rmSync(BUILD_DIR, { recursive: true, force: true });
 

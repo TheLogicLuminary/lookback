@@ -1,5 +1,7 @@
 import { motion, useReducedMotion, type TargetAndTransition } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import bg01 from './assets/bg/bg-01.jpg';
+import bg13 from './assets/bg/bg-13.jpg';
 import churchSymbol from './assets/brand/church-symbol.png';
 
 export const COLORS = {
@@ -15,8 +17,8 @@ export type Tone = 'coal' | 'cream';
 export type Accent = 'yellow' | 'lavender' | 'red' | 'green';
 export const ACCENTS: Accent[] = ['lavender', 'yellow', 'green', 'red'];
 
-const BG = import.meta.glob('./assets/bg/*.jpg', { eager: true, import: 'default' }) as Record<string, string>;
-export const bg = (n: number) => BG[`./assets/bg/bg-${String(n).padStart(2, '0')}.jpg`];
+const BG: Record<number, string> = { 1: bg01, 13: bg13 };
+export const bg = (n: number) => BG[n];
 export const LOGO = churchSymbol;
 
 export const spring = { type: 'spring', stiffness: 260, damping: 26 } as const;
