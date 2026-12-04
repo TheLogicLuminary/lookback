@@ -1,6 +1,6 @@
 import { motion, useReducedMotion, type TargetAndTransition } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import nacos from './assets/brand/nacos.webp';
+import churchSymbol from './assets/brand/church-symbol.png';
 
 export const COLORS = {
   coal: '#272727',
@@ -17,7 +17,7 @@ export const ACCENTS: Accent[] = ['lavender', 'yellow', 'green', 'red'];
 
 const BG = import.meta.glob('./assets/bg/*.jpg', { eager: true, import: 'default' }) as Record<string, string>;
 export const bg = (n: number) => BG[`./assets/bg/bg-${String(n).padStart(2, '0')}.jpg`];
-export const LOGO = nacos;
+export const LOGO = churchSymbol;
 
 export const spring = { type: 'spring', stiffness: 260, damping: 26 } as const;
 export const bouncy = { type: 'spring', stiffness: 420, damping: 18 } as const;
@@ -82,8 +82,8 @@ export function Canvas({ tone, image, fill, grain = true, children }: { tone: To
         {children}
         {grain && <div className="grain" aria-hidden="true" />}
         <footer className="foot" data-share-only>
-          <img src={nacos} alt="" />
-          <span>THE LOOKBACK · 2026</span>
+          <img src={churchSymbol} alt="The Church of Jesus Christ of Latter-day Saints" />
+          <span>ILE-IFE NIGERIA STAKE YSA · {new Date().getFullYear()}</span>
         </footer>
       </div>
     </div>

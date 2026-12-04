@@ -30,15 +30,15 @@ describe('parseWhatsApp', () => {
   it('detects the platform and the group name', () => {
     const ios = parseWhatsApp(renderChat(messages, 'ios'));
     expect(ios.platform).toBe('ios');
-    expect(ios.groupName).toBe('SWE 2026');
+    expect(ios.groupName).toBe('Ile-Ife Stake YSA 2026');
     const android = parseWhatsApp(renderChat(messages, 'android-gb'));
     expect(android.platform).toBe('android');
-    expect(android.groupName).toBe('SWE 2026');
+    expect(android.groupName).toBe('Ile-Ife Stake YSA 2026');
   });
 
   it('keeps multi-line messages together', () => {
     const chat = parseWhatsApp(renderChat(messages, 'android-gb'));
-    const announcement = chat.messages.find((m) => m.author === 'Course Rep 📚' && m.text.startsWith('Good morning everyone'));
+    const announcement = chat.messages.find((m) => m.author === 'YSA Rep 📋' && m.text.startsWith('Good morning everyone'));
     expect(announcement?.text.split('\n')).toHaveLength(3);
   });
 
@@ -58,14 +58,14 @@ describe('parseWhatsApp', () => {
       const chat = parseWhatsApp(renderChat(messages, style));
       expect(chat.messages.some((m) => /added|created group|left$/.test(m.text))).toBe(false);
       const added = chat.events.find((e) => e.type === 'added');
-      expect(added?.actor).toBe('Ada Okafor');
-      expect(added?.subjects).toContain('Sade');
-      expect(chat.events.some((e) => e.type === 'left' && e.subjects?.includes('Chidi'))).toBe(true);
+      expect(added?.actor).toBe('Naomi Okafor');
+      expect(added?.subjects).toContain('Ruth');
+      expect(chat.events.some((e) => e.type === 'left' && e.subjects?.includes('Samuel'))).toBe(true);
     }
   });
 
   it('reads the iPhone ZIP', () => {
-    const { text, name } = decodeChatFile(iosZip(renderChat(messages, 'ios')), 'WhatsApp Chat - SWE 2026.zip');
+    const { text, name } = decodeChatFile(iosZip(renderChat(messages, 'ios')), 'WhatsApp Chat - Ile-Ife Stake YSA 2026.zip');
     expect(name).toBe('_chat.txt');
     expect(parseWhatsApp(text, name).messages.length).toBeGreaterThan(1000);
   });
@@ -73,6 +73,13 @@ describe('parseWhatsApp', () => {
   it('drops the ~ WhatsApp puts before unsaved names', () => {
     const chat = parseWhatsApp('[05/01/2026, 09:00:00] ~ Tolu: hello\n[05/01/2026, 09:01:00] Ada: hi');
     expect(chat.messages.map((m) => m.author)).toEqual(['Tolu', 'Ada']);
+  });
+
+  it('strips trailing iOS omitted markers from captioned media', () => {
+    const chat = parseWhatsApp('[19/05/2026, 17:54:11] ~ Paragon: Live now ‎image omitted\n[19/05/2026, 17:55:00] Naomi: See you Tuesday ‎video omitted <This message was edited>');
+    expect(chat.messages).toHaveLength(2);
+    expect(chat.messages[0]).toMatchObject({ author: 'Paragon', kind: 'media', media: 'image', text: 'Live now' });
+    expect(chat.messages[1]).toMatchObject({ author: 'Naomi', kind: 'media', media: 'video', text: 'See you Tuesday', edited: true });
   });
 
   it('rejects files that are not chats', () => {
@@ -90,29 +97,29 @@ describe('computeGroupStats', () => {
     expect(stats.totals.left).toBe(1);
   });
 
-  it('finds the busiest burst on test eve', () => {
+  it('finds the busiest burst on stake split day', () => {
     expect(stats.bursts[0]).toMatchObject({ date: '2026-05-12' });
     expect(stats.bursts[0]!.count).toBeGreaterThanOrEqual(120);
   });
 
   it('ranks the leaders', () => {
-    expect(stats.leaders.voiceNotes[0]).toEqual({ key: 'Tobi', count: 2 });
-    expect(stats.leaders.stickers[0]).toEqual({ key: 'Kemi A.', count: 1 });
-    expect(stats.leaders.deleted[0]).toEqual({ key: 'Femi', count: 1 });
+    expect(stats.leaders.voiceNotes[0]).toEqual({ key: 'Josh', count: 2 });
+    expect(stats.leaders.stickers[0]).toEqual({ key: 'Hannah A.', count: 1 });
+    expect(stats.leaders.deleted[0]).toEqual({ key: 'Daniel', count: 1 });
     expect(stats.leaders.talkers).toHaveLength(5);
   });
 
-  it('collects candidate words and phrases for Gemini to choose from', () => {
+  it('collects candidate words and phrases for AI to choose from', () => {
     const phrases = stats.wordCandidates.phrases.map((p) => p.key);
-    expect(phrases).toContain('omo test is tomorrow');
-    expect(phrases).toContain('make una calm down');
-    expect(phrases).not.toContain('una calm');
-    expect(phrases).not.toContain('make una calm');
-    expect(stats.wordCandidates.words.map((w) => w.key)).toContain('omo');
+    expect(phrases).toContain('osogbo stake is born');
+    expect(phrases).toContain('save me a seat');
+    expect(phrases).not.toContain('me a');
+    expect(phrases).not.toContain('save me a');
+    expect(stats.wordCandidates.words.map((w) => w.key)).toContain('amen');
   });
 
   it('counts emoji as people see them', () => {
-    expect(emojiIn('omo 😭😭 👍🏾 ❤️')).toEqual(['😭', '😭', '👍', '❤']);
+    expect(emojiIn('amen 😭😭 👍🏾 ❤️')).toEqual(['😭', '😭', '👍', '❤']);
     expect(stats.emoji[0]?.key).toBe('😭');
   });
 

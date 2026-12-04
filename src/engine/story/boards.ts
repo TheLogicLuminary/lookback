@@ -10,6 +10,7 @@ export interface Board {
   unit: string;
   color: BoardColor;
   layout: BoardLayout;
+  rankStart?: number;
   rows: { name: string; count: number }[];
   headline: string;
   body: string;
@@ -21,6 +22,8 @@ interface Spec {
   key: string;
   title: string;
   unit: string;
+  layout?: BoardLayout;
+  rankStart?: number;
   pick?: (m: MemberStat) => number;
   min?: number;
   headline: (name: string, v: string) => string;
@@ -29,119 +32,119 @@ interface Spec {
 
 export const BOARD_SPECS: Spec[] = [
   {
-    key: 'bench', title: 'The Bench', unit: 'messages',
-    headline: () => 'So close to the podium',
-    body: (name, v) => `${name} sent ${v} messages and still no medal. Talk more next year, abeg.`,
+    key: 'bench', title: 'Just Outside Top 5', unit: 'messages', layout: 'bars', rankStart: 6,
+    headline: () => 'Ranks 6 to 10',
+    body: (name, v) => `${name} sent ${v} messages and landed at #6. Right behind the top five.`,
   },
   {
-    key: 'couples', title: 'Campus Couples (Allegedly)', unit: 'replies',
-    headline: (name) => `${name}: we see you o`,
-    body: (_, v) => `${v} quick replies to each other. Na only friends? Okay. We are watching quietly.`,
+    key: 'couples', title: 'Best Chat Duos', unit: 'replies',
+    headline: (name) => `${name} stay on the same wavelength`,
+    body: (_, v) => `${v} quick replies back and forth. When one types, the other is already online.`,
   },
   {
-    key: 'angry', title: 'The Angry Bosses', unit: 'shouts', pick: (m) => m.shouts + m.exclaims,
-    headline: (name) => `${name}, who offended you?`,
-    body: (_, v) => `${v} messages in CAPS or with "!!" and "??". Calm down, oga. Nobody is owing you.`,
+    key: 'angry', title: 'Loudest Keyboard', unit: 'shouts', pick: (m) => m.shouts + m.exclaims,
+    headline: (name) => `${name} types with full volume`,
+    body: (_, v) => `${v} messages in caps or extra punctuation. We can hear you from the back row.`,
   },
   {
-    key: 'tags', title: 'The Tag Gang', unit: 'tags', pick: (m) => m.mentions,
-    headline: (name) => `${name} tags people like it is free`,
-    body: (_, v) => `${v} @mentions this year. Some of us have notifications PTSD because of you.`,
+    key: 'tags', title: 'The @Mention Squad', unit: 'tags', pick: (m) => m.mentions,
+    headline: (name) => `${name} takes roll call in chat`,
+    body: (_, v) => `${v} @mentions this year. Nobody gets to mute this group in peace.`,
   },
   {
-    key: 'night', title: 'Night Shift Supervisors', unit: 'after midnight', pick: (m) => m.night,
-    headline: (name) => `${name} does not sleep`,
-    body: (_, v) => `${v} messages between midnight and 5AM. Who is paying for this light?`,
+    key: 'night', title: 'Midnight Owls', unit: 'after midnight', pick: (m) => m.night,
+    headline: (name) => `${name} forgets what bedtime is`,
+    body: (_, v) => `${v} messages between midnight and 5 AM. Go and sleep.`,
   },
   {
-    key: 'morning', title: 'Morning Devotion Crew', unit: 'before 9AM', pick: (m) => m.early,
-    headline: (name) => `${name} was online before the lecturer`,
-    body: (_, v) => `${v} messages before 9AM. Who is waking up at dawn to gist? Rest, please.`,
+    key: 'morning', title: 'Early Risers', unit: 'before 9AM', pick: (m) => m.early,
+    headline: (name) => `${name} is online before sunrise`,
+    body: (_, v) => `${v} messages before 9 AM. Already texting before most people brush.`,
   },
   {
     key: 'alarm', title: 'The Alarm Clocks', unit: 'mornings', pick: (m) => m.firstOfDay,
-    headline: (name) => `${name} said "good morning" so we don't have to`,
-    body: (_, v) => `First to speak on ${v} days. Some people just cannot let the group rest.`,
+    headline: (name) => `${name} opens the gate every morning`,
+    body: (_, v) => `First person to speak on ${v} days. Someone has to wake the group up.`,
   },
   {
-    key: 'lecture', title: 'Texting From the Lecture Hall', unit: 'in class hours', pick: (m) => m.lecture,
-    headline: (name) => `${name}, what did the lecturer say?`,
-    body: (_, v) => `${v} messages on weekdays between 8AM and 4PM. Attendance: present. Attention: absent.`,
+    key: 'lecture', title: 'Daytime Texters', unit: 'daytime messages', pick: (m) => m.lecture,
+    headline: (name) => `${name} never leaves the chat dry`,
+    body: (_, v) => `${v} messages on weekdays between 8 AM and 4 PM. Multitasking champion.`,
   },
   {
-    key: 'stickers', title: 'Central Bank of Stickers', unit: 'stickers', pick: (m) => m.media.sticker ?? 0,
-    headline: (name) => `${name} prints stickers like naira`,
-    body: (_, v) => `${v} stickers. Why type a sentence when one cartoon face can do the work?`,
+    key: 'stickers', title: 'Sticker Distributors', unit: 'stickers', pick: (m) => m.media.sticker ?? 0,
+    headline: (name) => `${name} refuses to type when a sticker fits`,
+    body: (_, v) => `${v} stickers dropped. Why use English when one face says it all.`,
   },
   {
-    key: 'resurrect', title: 'Chat Resurrection Team', unit: 'revivals', pick: (m) => m.starters,
-    headline: (name) => `${name} raised this chat from the dead`,
-    body: (_, v) => `Restarted the conversation ${v} times after hours of silence. Pastor of the group.`,
+    key: 'resurrect', title: 'Chat Revivers', unit: 'revivals', pick: (m) => m.starters,
+    headline: (name) => `${name} wakes up dead chats`,
+    body: (_, v) => `Restarted the chat ${v} times after hours of silence. Refusing to let the group sleep.`,
   },
   {
-    key: 'killers', title: 'Conversation Killers', unit: 'chats ended', pick: (m) => m.killers,
-    headline: (name) => `Once ${name} types, everybody sleeps`,
-    body: (_, v) => `Sent the last message before a 3-hour silence ${v} times. Na you dey end gist?`,
+    key: 'killers', title: 'Closing Prayer Committee', unit: 'chats ended', pick: (m) => m.killers,
+    headline: (name) => `Once ${name} types, everyone closes WhatsApp`,
+    body: (_, v) => `Sent the last message before a 3-hour silence ${v} times. Basically gave the closing prayer.`,
   },
   {
-    key: 'oneword', title: 'The "Ok" Association', unit: 'one-word replies', pick: (m) => m.oneWord,
-    headline: (name) => `${name}: "ok." "lol." "yes."`,
-    body: (_, v) => `${v} one-word replies. Short and dry like garri without sugar.`,
+    key: 'oneword', title: 'The "Ok" & "Amen" Club', unit: 'one-word replies', pick: (m) => m.oneWord,
+    headline: (name) => `${name} saves data one word at a time`,
+    body: (_, v) => `${v} one-word replies. Short, neat, and zero extra syllables.`,
   },
   {
-    key: 'essays', title: 'Essay Writers Union', unit: 'essays', pick: (m) => m.essays, min: 3,
-    headline: (name) => `${name} thinks this is a term paper`,
-    body: (_, v) => `${v} messages of 40+ words. Some of us are still reading the first one.`,
+    key: 'essays', title: 'Conference Talk Writers', unit: 'essays', pick: (m) => m.essays, min: 3,
+    headline: (name) => `${name} writes full talks in WhatsApp`,
+    body: (_, v) => `${v} messages of 40+ words. Ready for the pulpit at any time.`,
   },
   {
     key: 'double', title: 'Serial Double Texters', unit: 'streaks', pick: (m) => m.doubleTexts,
     headline: (name) => `${name} replies to ${name}`,
-    body: (_, v) => `Sent 3+ messages in a row ${v} times. Nobody answered, so they kept the meeting going alone.`,
+    body: (_, v) => `Sent 3+ messages in a row ${v} times. Holding a whole council meeting solo.`,
   },
   {
-    key: 'photos', title: 'The Paparazzi', unit: 'photos', pick: (m) => m.media.image ?? 0,
-    headline: (name) => `${name} is the group photographer`,
-    body: (_, v) => `${v} photos. Screenshots of notes, memes, evidence. Mostly evidence.`,
+    key: 'photos', title: 'Stake Photographers', unit: 'photos', pick: (m) => m.media.image ?? 0,
+    headline: (name) => `${name} has all the pictures`,
+    body: (_, v) => `${v} photos shared. Gathering flyers, group shots, and receipts.`,
   },
   {
-    key: 'voice', title: 'Ministry of Voice Notes', unit: 'voice notes', pick: (m) => m.media.audio ?? 0,
-    headline: (name) => `${name} refuses to type`,
-    body: (_, v) => `${v} voice notes. Some of them are longer than the lectures.`,
+    key: 'voice', title: 'Voice Note Speakers', unit: 'voice notes', pick: (m) => m.media.audio ?? 0,
+    headline: (name) => `${name} prefers the microphone`,
+    body: (_, v) => `${v} voice notes. Typing is clearly optional.`,
   },
   {
-    key: 'polls', title: 'INEC Officials', unit: 'polls', pick: (m) => m.media.poll ?? 0, min: 3,
-    headline: (name) => `${name} runs the elections here`,
-    body: (_, v) => `${v} polls created. Democracy is alive in this group, even if attendance is not.`,
+    key: 'polls', title: 'Poll Coordinators', unit: 'polls', pick: (m) => m.media.poll ?? 0, min: 3,
+    headline: (name) => `${name} puts everything to a vote`,
+    body: (_, v) => `${v} polls created. Deciding Tuesday and Friday plans by common consent.`,
   },
   {
-    key: 'weekend', title: 'Weekend Warriors', unit: 'weekend messages', pick: (m) => m.weekend,
-    headline: (name) => `${name} has no weekend plans`,
-    body: (_, v) => `${v} messages on Saturdays and Sundays. Go outside. Touch grass. Come back Monday.`,
+    key: 'weekend', title: 'Weekend Regulars', unit: 'weekend messages', pick: (m) => m.weekend,
+    headline: (name) => `${name} runs Saturday and Sunday`,
+    body: (_, v) => `${v} messages on weekends. Always active around church days.`,
   },
   {
-    key: 'punct', title: 'Punctuation Terrorists', unit: 'messages', pick: (m) => m.exclaims,
-    headline: (name) => `${name} types like this!!!???`,
-    body: (_, v) => `${v} messages with "!!" or "??". Calm down, nobody is chasing you.`,
+    key: 'punct', title: 'Extra Punctuation', unit: 'messages', pick: (m) => m.exclaims,
+    headline: (name) => `${name} never uses just one mark`,
+    body: (_, v) => `${v} messages with repeated exclamation or question marks. Always urgent.`,
   },
   {
-    key: 'edits', title: 'The Editors', unit: 'edits', pick: (m) => m.edited,
-    headline: (name) => `${name} edits more than a journalist`,
-    body: (_, v) => `${v} messages edited after sending. We saw the first version. We always see it.`,
+    key: 'edits', title: 'Fast Repentance Editors', unit: 'edits', pick: (m) => m.edited,
+    headline: (name) => `${name} fixes typos at light speed`,
+    body: (_, v) => `${v} messages edited after sending. We still saw the first draft.`,
   },
   {
-    key: 'ghosts', title: 'Ghosts Who Came Back', unit: 'days missing', pick: (m) => m.longestAbsence, min: 21,
-    headline: (name) => `${name} returned like nothing happened`,
-    body: (_, v) => `Disappeared for ${v} days straight, then walked back in with "guys what did I miss?"`,
+    key: 'ghosts', title: 'Back From Break', unit: 'days away', pick: (m) => m.longestAbsence, min: 21,
+    headline: (name) => `${name} walked back in like nothing happened`,
+    body: (_, v) => `Quiet for ${v} days straight, then popped up asking what they missed.`,
   },
   {
-    key: 'novel', title: 'The Novelists', unit: 'words', pick: (m) => m.words,
-    headline: (name) => `${name} typed a whole book`,
-    body: (_, v) => `${v} words this year. If only that energy went into the assignment.`,
+    key: 'novel', title: 'The Stake Chroniclers', unit: 'words', pick: (m) => m.words,
+    headline: (name) => `${name} wrote a whole book`,
+    body: (_, v) => `${v} words typed this year. Future stake historians will say thank you.`,
   },
   {
-    key: 'attendance', title: 'Perfect Attendance', unit: 'days active', pick: (m) => m.activeDays,
+    key: 'attendance', title: 'Full Attendance', unit: 'days active', pick: (m) => m.activeDays,
     headline: (name) => `${name} never misses roll call`,
-    body: (_, v) => `Showed up on ${v} different days. More consistent than the timetable.`,
+    body: (_, v) => `Showed up on ${v} different days. Better attendance than Sunday morning.`,
   },
 ];
 
@@ -170,7 +173,8 @@ export function buildBoards(stats: GroupStats, only?: readonly string[]): Map<st
       title: spec.title,
       unit: spec.unit,
       color: colors[i % colors.length]!,
-      layout: layouts[i % layouts.length]!,
+      layout: spec.layout ?? layouts[i % layouts.length]!,
+      ...(spec.rankStart ? { rankStart: spec.rankStart } : {}),
       rows,
       headline: spec.headline(top.name, n(top.count)),
       body: spec.body(top.name, n(top.count)),

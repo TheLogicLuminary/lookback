@@ -193,13 +193,21 @@ export function parseWhatsApp(text: string, sourceFile = 'chat.txt'): ParsedChat
     const author = visible(e.body.slice(0, sep).replace(BIDI, '').replace(/^~\s*/, '').trim());
     const rawBody = e.body.slice(sep + 2);
     const markedSystem = /^‎/.test(rawBody);
-    let body = rawBody.replace(BIDI, '').trim();
-
-    const media = mediaKind(body);
     let edited = false;
-    if (/<This message was edited>$/i.test(body)) {
+    const rawTrimmed = rawBody.replace(/\s*<This message was edited>\s*$/i, () => {
       edited = true;
-      body = body.replace(/\s*<This message was edited>$/i, '').trim();
+      return '';
+    });
+    let body = rawTrimmed.replace(BIDI, '').trim();
+
+    let media = mediaKind(body);
+    let inlineCaption: string | null = null;
+    if (!media) {
+      const trailing = /\s*‎(image|photo|video|audio|sticker|gif|document|contact card) omitted\s*$/i.exec(rawTrimmed);
+      if (trailing) {
+        media = MEDIA_WORD[trailing[1]!.toLowerCase()] ?? 'unknown';
+        inlineCaption = rawTrimmed.slice(0, trailing.index).replace(BIDI, '').trim();
+      }
     }
 
     if (/^(this message was deleted|you deleted this message)\.?$/i.test(body)) {
@@ -212,7 +220,7 @@ export function parseWhatsApp(text: string, sourceFile = 'chat.txt'): ParsedChat
       systemAuthors.set(author, (systemAuthors.get(author) ?? 0) + (/end-to-end encrypted|created (this )?group|you were added/i.test(body) ? 1000 : 1));
       events.push(toEvent(ts, body));
     } else if (media) {
-      const caption = media === 'document' || media === 'image' || media === 'video' ? body.split('\n').slice(1).join('\n').trim() : '';
+      const caption = inlineCaption ?? (media === 'document' || media === 'image' || media === 'video' ? body.split('\n').slice(1).join('\n').trim() : '');
       messages.push({ ts, author, kind: 'media', media, text: caption, ...(edited ? { edited } : {}) });
     } else {
       messages.push({ ts, author, kind: 'text', text: body, ...(edited ? { edited } : {}) });

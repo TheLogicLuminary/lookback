@@ -8,21 +8,21 @@ export interface SampleMessage {
   body: string;
 }
 
-const MEMBERS = ['Ada Okafor', 'Tobi', 'Kemi A.', 'Femi', 'Zainab', 'Chidi', 'Course Rep 📚', '+234 801 234 5678'];
-const LURKERS = ['Bola', 'Ife', 'Sade'];
+const MEMBERS = ['Naomi Okafor', 'Josh', 'Hannah A.', 'Daniel', 'Grace', 'Samuel', 'YSA Rep 📋', '+234 801 234 5678'];
+const LURKERS = ['Caleb', 'Miriam', 'Ruth'];
 const CHATTER = [
-  'omo this assignment is not easy',
-  'abeg who has the material for 201?',
-  'is there class today?',
+  'who is bringing refreshments for Tuesday gathering?',
+  'what time does Friday gathering start today?',
+  'anyone need a ride to the stake center?',
   'lol 😂😂',
-  'I just woke up 😭',
-  'who understands recursion?',
-  'make una calm down',
-  'the lecturer said test is next week',
-  'https://drive.google.com/file/d/abc123/view',
+  'see you at linger longer 😭',
+  'congrats to the new Osogbo Stake!',
+  'save me a seat',
+  'remember stake prayer is at nine today',
+  'https://churchofjesuschrist.org/study/scriptures',
   'thank you so much 🙏',
-  'omo 😭😭😭',
-  'abeg send it to my DM',
+  'amen 😭😭😭',
+  'please fill out the activity form',
 ];
 
 function rng(seed: number) {
@@ -39,8 +39,8 @@ export function sampleMessages(seed = 7, count = 1500, year = 2026): SampleMessa
   const rand = rng(seed);
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)]!;
   const out: SampleMessage[] = [
-    { at: new Date(Date.UTC(year, 0, 5, 9, 0)), author: null, body: 'Ada Okafor created group "SWE 2026"' },
-    { at: new Date(Date.UTC(year, 0, 5, 9, 1)), author: null, body: `Ada Okafor added ${[...MEMBERS.slice(1), ...LURKERS].join(', ')}` },
+    { at: new Date(Date.UTC(year, 0, 5, 9, 0)), author: null, body: 'Naomi Okafor created group "Ile-Ife Stake YSA 2026"' },
+    { at: new Date(Date.UTC(year, 0, 5, 9, 1)), author: null, body: `Naomi Okafor added ${[...MEMBERS.slice(1), ...LURKERS].join(', ')}` },
   ];
   for (let i = 0; i < count; i++) {
     const day = Math.floor(rand() * 330) + 6;
@@ -48,15 +48,15 @@ export function sampleMessages(seed = 7, count = 1500, year = 2026): SampleMessa
     out.push({ at: new Date(Date.UTC(year, 0, day, hour, Math.floor(rand() * 60), Math.floor(rand() * 60))), author: pick(MEMBERS.slice(0, 6)), body: pick(CHATTER) });
   }
   for (let i = 0; i < 120; i++) {
-    out.push({ at: new Date(Date.UTC(year, 4, 12, 20, i, 0)), author: pick(MEMBERS), body: i % 9 === 0 ? 'abeg who has past questions?' : 'omo test is tomorrow 😭' });
+    out.push({ at: new Date(Date.UTC(year, 4, 12, 20, i, 0)), author: pick(MEMBERS), body: i % 9 === 0 ? 'who is coming Friday?' : 'osogbo stake is born 😭' });
   }
-  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 0)), author: 'Course Rep 📚', body: 'Good morning everyone\nCSC 201 holds by 10am today\nPlease be punctual' });
-  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 5)), author: 'Tobi', body: '<<MEDIA:audio>>' });
-  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 6)), author: 'Tobi', body: '<<MEDIA:audio>>' });
-  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 7)), author: 'Kemi A.', body: '<<MEDIA:sticker>>' });
-  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 8)), author: 'Femi', body: '<<DELETED>>' });
-  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 9)), author: 'Zainab', body: 'fixed it <<EDITED>>' });
-  out.push({ at: new Date(Date.UTC(year, 5, 1, 12, 0)), author: null, body: 'Chidi left' });
+  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 0)), author: 'YSA Rep 📋', body: 'Good morning everyone\nTuesday gathering holds by 5pm at the stake center\nRefreshments will be served' });
+  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 5)), author: 'Josh', body: '<<MEDIA:audio>>' });
+  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 6)), author: 'Josh', body: '<<MEDIA:audio>>' });
+  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 7)), author: 'Hannah A.', body: '<<MEDIA:sticker>>' });
+  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 8)), author: 'Daniel', body: '<<DELETED>>' });
+  out.push({ at: new Date(Date.UTC(year, 1, 3, 7, 9)), author: 'Grace', body: 'fixed it <<EDITED>>' });
+  out.push({ at: new Date(Date.UTC(year, 5, 1, 12, 0)), author: null, body: 'Samuel left' });
   return out.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
@@ -81,7 +81,7 @@ function body(raw: string, style: Style): string {
     .replace(' <<EDITED>>', ' <This message was edited>');
 }
 
-export function renderChat(messages: readonly SampleMessage[], style: Style, groupName = 'SWE 2026'): string {
+export function renderChat(messages: readonly SampleMessage[], style: Style, groupName = 'Ile-Ife Stake YSA 2026'): string {
   const ios = style === 'ios';
   const lines = messages.map((msg) => {
     const head = stamp(msg.at, style);

@@ -32,6 +32,7 @@ export interface ChapterDataMap {
   clock: { hours: number[]; weekdays: number[]; peakHour: number; peakDay: number; nightShare: number };
   'main-characters': { cards: { name: string; messages: number; share: number; rank: number; peakHour: number | null; award: string | null }[] };
   queens: { rows: Person[] };
+  'birthday-squad': { total: number; rows: Person[] };
   couples: { pairs: Pair[] };
   beef: { pairs: Pair[] };
   'real-oracle': { name: string; replies: number; messages: number; ratio: number; runners: { name: string; ratio: number }[] };
@@ -44,7 +45,18 @@ export interface ChapterDataMap {
   ghosts: { silent: number; known: number; joined: number; left: number; vanished: Person | null };
   deleted: { total: number; edited: number; rows: Person[] };
   'words-of-year': { words: { text: string; count: number }[] };
+  'emoji-wall': { emojis: { emoji: string; count: number }[]; total: number };
   'by-the-numbers': { stats: { label: string; value: string }[] };
+  'stake-milestone': {
+    tuesday: number;
+    friday: number;
+    gatheringTotal: number;
+    osogboMentions: number;
+    osogboPeakDate: string | null;
+    streakDays: number | null;
+    streakRange: string | null;
+    year: number | null;
+  };
   awards: { awards: Award[]; group: { title: string; line: string } | null };
   'final-flyer': { groupName: string | null; year: number | null; messages: number; groupTitle: string | null; topYappers: string[]; topWords: string[] };
   board: Board;
@@ -109,40 +121,46 @@ type Writers = { [K in ChapterId]: (d: ChapterDataMap[K]) => Caption };
 
 const FALLBACK: Writers = {
   cover: (d) => ({
-    headline: d.year ? `${d.year}: the group chat that never rested` : 'The group chat that never rested',
-    body: `${plural(d.messages, 'message')}, ${plural(d.members, 'person', 'people')}, zero chill.`,
+    headline: d.year ? `${d.year}: the year Ile-Ife Stake YSA birthed Osogbo Stake` : 'Ile-Ife Nigeria Stake YSA, rewound',
+    body: `${plural(d.messages, 'message')}, ${plural(d.members, 'person', 'people')}, and plenty Tuesday and Friday gist.`,
   }),
-  'big-number': (d) => ({ headline: 'Messages sent this year', body: `That is ${plural(d.words, 'word')}. If we wrote this much in exams, everybody would graduate with first class.` }),
+  'big-number': (d) => ({ headline: 'Messages sent this year', body: `That is ${plural(d.words, 'word')}. Enough to fill a whole General Conference weekend twice.` }),
   'headline-act': (d) => ({
-    headline: d.topic ?? `${dayLabel(d.date)}: everybody lost it`,
+    headline: d.topic ?? `${dayLabel(d.date)}: nobody dropped their phone`,
     body: `${plural(d.count, 'message')} from ${plural(d.members, 'person', 'people')} in a few hours. Nobody was reading, everybody was typing.`,
   }),
-  'breaking-news': () => ({ headline: 'Breaking news, all year', body: 'Five times this group dropped everything and started typing at once.' }),
-  'exam-season': (d) => ({ headline: `${monthLabel(d.peak)} went mad`, body: d.quiet ? `${monthLabel(d.quiet)} went quiet. Everybody packed their phone and went home.` : 'Calm months, then wahala.' }),
-  clock: (d) => ({ headline: `${hourLabel(d.peakHour)} is gist o'clock`, body: `${WEEKDAYS[d.peakDay]}s are the loudest. Only ${pct(d.nightShare)} of messages came after midnight. Some of you sleep, sha.` }),
-  'main-characters': (d) => ({ headline: 'The main characters', body: `${d.cards[0]!.name} sent ${plural(d.cards[0]!.messages, 'message')}. Their data plan is in therapy.` }),
-  queens: (d) => ({ headline: 'Queens of the group', body: `${d.rows[0]!.name} led with ${plural(d.rows[0]!.count, 'message')}. The girls carried this chat.` }),
-  couples: (d) => ({ headline: 'Campus couples (allegedly)', body: `${d.pairs[0]!.a} and ${d.pairs[0]!.b} replied to each other ${plural(d.pairs[0]!.count, 'time')}. Na only friends? Okay.` }),
-  beef: (d) => ({ headline: 'The beef board', body: `${d.pairs[0]!.a} and ${d.pairs[0]!.b} went back and forth ${plural(d.pairs[0]!.count, 'time')}. Somebody bring popcorn.` }),
-  'real-oracle': (d) => ({ headline: `${d.name} is the real oracle`, body: `${pct(d.ratio)} of their messages got a reply. When they talk, the group listens.` }),
-  tribes: () => ({ headline: 'The tribes of this group', body: 'Everybody found their people.' }),
-  market: (d) => ({ headline: 'The group market', body: `${d.sellers[0]!.name} posted prices ${plural(d.sellers[0]!.posts, 'time')}. Jumia, Konga and Temu are shaking.` }),
-  customers: (d) => ({ headline: 'Top customers', body: `${d.rows[0]!.name} answered a price post ${plural(d.rows[0]!.count, 'time')}. "How much?" is not a purchase.` }),
+  'breaking-news': () => ({ headline: 'Five times the chat went off', body: 'The days Ile-Ife Stake YSA dropped everything and started typing at once.' }),
+  'exam-season': (d) => ({ headline: `${monthLabel(d.peak)} did all the heavy lifting`, body: d.quiet ? `${monthLabel(d.quiet)} barely logged in. Everybody must have been on a social media fast.` : 'Quiet months, then full house.' }),
+  clock: (d) => ({ headline: `${hourLabel(d.peakHour)} is when everyone finds their phone`, body: `${WEEKDAYS[d.peakDay]}s are the loudest. Only ${pct(d.nightShare)} came after midnight, good saints.` }),
+  'main-characters': (d) => ({ headline: 'The main characters', body: `${d.cards[0]!.name} sent ${plural(d.cards[0]!.messages, 'message')}. Their thumb deserves a rest.` }),
+  queens: (d) => ({ headline: 'Sisters of the group', body: `${d.rows[0]!.name} led with ${plural(d.rows[0]!.count, 'message')}. The sisters kept this chat alive.` }),
+  'birthday-squad': (d) => ({ headline: 'Nobody ages in silence here', body: `${plural(d.total, 'birthday wish', 'birthday wishes')} this year. ${d.rows[0]!.name} led with ${n(d.rows[0]!.count)}.` }),
+  couples: (d) => ({ headline: 'Inseparable chat duos', body: `${d.pairs[0]!.a} and ${d.pairs[0]!.b} traded ${plural(d.pairs[0]!.count, 'quick reply', 'quick replies')}. When one types, the other is already online.` }),
+  beef: (d) => ({ headline: 'The friendly debate board', body: `${d.pairs[0]!.a} and ${d.pairs[0]!.b} went back and forth ${plural(d.pairs[0]!.count, 'time')}. Pass the Friday snacks.` }),
+  'real-oracle': (d) => ({ headline: `When ${d.name} talks, people answer`, body: `${pct(d.ratio)} of their messages got a reply. Must be nice not getting ignored.` }),
+  tribes: () => ({ headline: 'Groups inside the group', body: 'Everyone found their own corner of the chat.' }),
+  market: (d) => ({ headline: 'The YSA marketplace', body: `${d.sellers[0]!.name} posted prices ${plural(d.sellers[0]!.posts, 'time')}. Patronize your stake mates.` }),
+  customers: (d) => ({ headline: 'Window shoppers', body: `${d.rows[0]!.name} replied to a price post ${plural(d.rows[0]!.count, 'time')}. Asking how much is free.` }),
   'ask-and-answer': (d) => ({
     headline: `${d.askers[0]!.name} asked, ${d.answerers[0]?.name ?? 'nobody'} answered`,
-    body: `${plural(d.askers[0]!.count, 'question')} this year. The help desk is open 24/7 and nobody is paid.`,
+    body: `${plural(d.askers[0]!.count, 'question')} this year. Free customer care all year round.`,
   }),
-  'channel-lord': (d) => ({ headline: `${d.rows[0]!.name}, the Channel Lord`, body: `${plural(d.rows[0]!.count, 'channel link')} across ${plural(d.rows[0]!.channels, 'channel')}. Abeg, how many channels must we follow?` }),
-  'the-plug': (d) => ({ headline: `${d.rows[0]!.name} is the plug`, body: `${plural(d.rows[0]!.count, 'link')} shared. Half the group is surviving on this person's data.` }),
+  'channel-lord': (d) => ({ headline: `${d.rows[0]!.name}, the Channel Champ`, body: `${plural(d.rows[0]!.count, 'channel link')} across ${plural(d.rows[0]!.channels, 'channel')}. How many channels can one phone follow.` }),
+  'the-plug': (d) => ({ headline: `${d.rows[0]!.name} is the link plug`, body: `${plural(d.rows[0]!.count, 'link')} shared. Flyers, forms, and talks all in one place.` }),
   ghosts: (d) => ({
-    headline: `${n(d.silent)} ghosts live here`,
-    body: `${plural(d.joined, 'person', 'people')} joined this year and ${n(d.silent)} of them never typed a word. ${d.left ? `Only ${n(d.left)} found the exit.` : 'Nobody found the exit.'}`,
+    headline: `${n(d.silent)} quiet readers live here`,
+    body: `${plural(d.joined, 'person', 'people')} joined this year and ${n(d.silent)} never sent a single word. ${d.left ? `${n(d.left)} moved on, plenty to Osogbo Stake.` : 'Nobody left the family.'}`,
   }),
-  deleted: (d) => ({ headline: `${plural(d.total, 'message')} deleted`, body: `${plural(d.edited, 'message')} edited too. We saw the first version. We always see it.` }),
-  'words-of-year': (d) => ({ headline: `"${d.words[0]!.text}"`, body: `Said ${plural(d.words[0]!.count, 'time')}. At this point it is the group anthem.` }),
-  'by-the-numbers': () => ({ headline: 'The receipts', body: 'Every number here is real. Nobody can deny it.' }),
-  awards: (d) => ({ headline: d.group?.title ?? 'Awards night', body: d.group?.line ?? 'Everybody wins something. No refunds, no complaints.' }),
-  'final-flyer': (d) => ({ headline: `That was ${titled(d.groupName, d.year, 'the group')}`, body: 'Screenshot it, post it, tag the group. Same time next year.' }),
+  deleted: (d) => ({ headline: `${plural(d.total, 'message')} deleted`, body: `${plural(d.edited, 'message')} edited too. Fast fingers, quick repentance.` }),
+  'words-of-year': (d) => ({ headline: `"${d.words[0]!.text}"`, body: `Said ${plural(d.words[0]!.count, 'time')}. Practically the stake motto this year.` }),
+  'emoji-wall': (d) => ({ headline: `${d.emojis[0]!.emoji} did most of the talking`, body: `Dropped ${plural(d.emojis[0]!.count, 'time')} out of ${n(d.total)} total emojis.` }),
+  'by-the-numbers': () => ({ headline: 'The receipts', body: 'Every number here is real. Nobody can argue with math.' }),
+  'stake-milestone': (d) => ({
+    headline: 'Two stakes now, still one family',
+    body: `${n(d.gatheringTotal)} messages on Tuesdays and Fridays alone, and the year Ile-Ife grew big enough to birth Osogbo Stake.`,
+  }),
+  awards: (d) => ({ headline: d.group?.title ?? 'Stake YSA Awards Night', body: d.group?.line ?? 'Everybody goes home with a title. No appeals.' }),
+  'final-flyer': (d) => ({ headline: `That was ${titled(d.groupName, d.year, 'Ile-Ife Stake YSA')}`, body: 'Two stakes now, same family. Screenshot it and see you Tuesday and Friday.' }),
   board: (d) => ({ headline: d.headline, body: d.body }),
 };
 
@@ -158,7 +176,7 @@ export function buildStory(stats: GroupStats, ai: Interpretation | null, opts: S
   };
   const { totals, leaders, bursts, rhythm } = stats;
   const members = stats.members.filter((m) => displayName(m.name).trim());
-  const boards = buildBoards(stats, ['bench', 'tags', 'double', 'angry', 'night', 'morning', 'essays', 'killers', 'oneword']);
+  const boards = buildBoards(stats, ['bench', 'photos', 'stickers', 'tags', 'double', 'night', 'essays', 'killers', 'oneword']);
   const board = (key: string) => {
     const b = boards.get(key);
     if (b) push('board', b);
@@ -170,7 +188,7 @@ export function buildStory(stats: GroupStats, ai: Interpretation | null, opts: S
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
       .slice(0, 5);
   const headline = (i: number): Headline => ({ date: bursts[i]!.date, count: bursts[i]!.count, members: bursts[i]!.members, topic: ai?.burstTopics[i] ?? null });
-  const rep = ai?.courseRep ? [{ member: ai.courseRep.member, title: 'Honorary Course Rep', reason: ai.courseRep.reason }] : [];
+  const rep = ai?.courseRep ? [{ member: ai.courseRep.member, title: 'Honorary Stake YSA Rep', reason: ai.courseRep.reason }] : [];
   const hall = hallOfFame([...rep, ...(ai?.awards ?? [])], superlatives(stats));
 
   push('cover', { groupName: stats.groupName, year: stats.scope.year, from: stats.scope.from, to: stats.scope.to, messages: totals.messages, members: totals.activeMembers, activeDays: stats.days.active });
@@ -200,6 +218,10 @@ export function buildStory(stats: GroupStats, ai: Interpretation | null, opts: S
   const queens = new Set(opts.queens ?? []);
   const queenRows = members.filter((m) => queens.has(m.name)).slice(0, 5).map((m) => ({ name: displayName(m.name), count: m.messages }));
   if (queenRows.length >= MIN.rows) push('queens', { rows: queenRows });
+
+  if (stats.ysa.birthdays >= 15 && stats.ysa.birthdayLeaders.length >= MIN.rows) {
+    push('birthday-squad', { total: stats.ysa.birthdays, rows: stats.ysa.birthdayLeaders.slice(0, 5).map(person) });
+  }
 
   const pairs = stats.duos.filter((d) => d.count >= MIN.pair).slice(0, 5).map((d) => ({ a: displayName(d.a), b: displayName(d.b), count: d.count }));
   if (pairs.length >= 1) push('couples', { pairs });
@@ -241,9 +263,9 @@ export function buildStory(stats: GroupStats, ai: Interpretation | null, opts: S
       people: lords.length,
     });
   }
-  board('angry');
+  board('photos');
+  board('stickers');
   board('night');
-  board('morning');
 
   const gone = [...members].sort((a, b) => b.longestAbsence - a.longestAbsence)[0];
   push('ghosts', { silent: totals.silentMembers, known: totals.knownMembers, joined: totals.joined, left: totals.left, vanished: gone && gone.longestAbsence >= 14 ? { name: displayName(gone.name), count: gone.longestAbsence } : null });
@@ -254,7 +276,23 @@ export function buildStory(stats: GroupStats, ai: Interpretation | null, opts: S
 
   const aiWords = ai?.wordsOfTheYear ?? [];
   if (aiWords.length) push('words-of-year', { words: [...aiWords].sort((a, b) => b.count - a.count) });
+  if (stats.emoji.length >= 5 && stats.emoji[0]!.count >= 10) {
+    push('emoji-wall', { emojis: stats.emoji.slice(0, 8).map((e) => ({ emoji: e.key, count: e.count })), total: totals.emoji });
+  }
   push('by-the-numbers', { stats: receipts(stats) });
+  if (stats.ysa.osogboMentions >= 3 || (stats.ysa.gatheringDayMessages >= 100 && (stats.days.longestStreak?.days ?? 0) >= 7)) {
+    const st = stats.days.longestStreak;
+    push('stake-milestone', {
+      tuesday: stats.ysa.tuesdayMessages,
+      friday: stats.ysa.fridayMessages,
+      gatheringTotal: stats.ysa.gatheringDayMessages,
+      osogboMentions: stats.ysa.osogboMentions,
+      osogboPeakDate: stats.ysa.osogboPeakDate,
+      streakDays: st?.days ?? null,
+      streakRange: st ? `${dayLabel(st.start)} to ${dayLabel(st.end)}` : null,
+      year: stats.scope.year,
+    });
+  }
   if (hall.length >= MIN.awards) push('awards', { awards: hall, group: ai?.groupPersonality ?? null });
 
   push('final-flyer', {

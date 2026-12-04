@@ -3,6 +3,7 @@ import { createSession } from '../src/app/session';
 import { computeGroupStats } from '../src/engine/analytics/group';
 import type { GenerateRequest, LlmClient } from '../src/engine/ai/gemini';
 import { buildFacts, displayName, quoteChecker, validate } from '../src/engine/ai/interpret';
+import { createOpenAiClient, toOpenAiSchema } from '../src/engine/ai/openai';
 import { parseWhatsApp } from '../src/engine/parse/whatsapp';
 import { buildLookback } from '../src/engine/pipeline';
 import { buildStory } from '../src/engine/story/build';
@@ -24,22 +25,22 @@ function fakeLlm(response: unknown): LlmClient & { calls: GenerateRequest[] } {
 }
 
 const good = {
-  wordsOfTheYear: ['omo test is tomorrow', 'omo', 'not a candidate'],
-  burstTopics: [{ index: 0, topic: 'Panic before the 201 test' }],
+  wordsOfTheYear: ['osogbo stake is born', 'amen', 'not a candidate'],
+  burstTopics: [{ index: 0, topic: 'Celebrating the birth of Osogbo Stake' }],
   awards: [
-    { member: 'Tobi', title: 'Minister of Voice Notes', reason: 'Would rather talk than type.' },
-    { member: 'Kemi A.', title: 'Sticker Distribution Agent', reason: 'Fluent in stickers.' },
-    { member: 'Zainab', title: 'CEO of Who Has the Material', reason: 'Asks before the lecturer finishes.' },
+    { member: 'Josh', title: 'Minister of Voice Notes', reason: 'Would rather talk than type.' },
+    { member: 'Hannah A.', title: 'Sticker Distribution Specialist', reason: 'Fluent in stickers.' },
+    { member: 'Grace', title: 'CEO of Is There Refreshments', reason: 'Always first to ask about Tuesday refreshments.' },
     { member: 'Nobody', title: 'Ghost', reason: 'Not in the group.' },
-    { member: 'Tobi', title: 'Second Title', reason: 'Second award for the same person.' },
-    { member: 'Femi', title: 'Minister of Voice Notes', reason: 'Same title twice.' },
+    { member: 'Josh', title: 'Second Title', reason: 'Second award for the same person.' },
+    { member: 'Daniel', title: 'Minister of Voice Notes', reason: 'Same title twice.' },
   ],
-  courseRep: { member: 'Course Rep 📚', reason: 'First with every announcement.' },
-  groupPersonality: { title: 'The Night Shift', line: 'Never fully asleep.' },
+  courseRep: { member: 'YSA Rep 📋', reason: 'First with every Tuesday & Friday announcement.' },
+  groupPersonality: { title: 'The Tuesday & Friday Crew', line: 'Grew big enough to birth Osogbo Stake.' },
   captions: [
-    { chapter: 'cover', headline: 'SWE, the year in messages', body: 'Here is how the class talked.' },
+    { chapter: 'cover', headline: 'Ile-Ife Stake YSA, the year in messages', body: 'Here is how the stake stayed connected.' },
     { chapter: 'main-characters', headline: 'Someone sent 99,999 messages', body: 'Invented.' },
-    { chapter: 'deleted', headline: 'Secrets were kept', body: 'As Tobi said, the lecturer said test is next week.' },
+    { chapter: 'deleted', headline: 'Secrets were kept', body: 'As Josh said, remember stake prayer is at nine today.' },
   ],
 };
 
@@ -49,7 +50,7 @@ describe('facts sent to Gemini', () => {
     expect(json).not.toContain('801 234 5678');
     expect(json).toContain('### *** 5678');
     expect(json).not.toContain('801 234');
-    expect(json).not.toContain('drive.google.com');
+    expect(json).not.toContain('churchofjesuschrist.org');
   });
 
   it('only offers word candidates the code counted', () => {
@@ -61,17 +62,17 @@ describe('validate', () => {
   const out = validate(good, facts, quoteChecker(chat));
 
   it('keeps only words of the year that the code counted, with the real count', () => {
-    expect(out.wordsOfTheYear.map((w) => w.text)).toEqual(['omo test is tomorrow', 'omo']);
-    expect(out.wordsOfTheYear[0]!.count).toBe(stats.wordCandidates.phrases.find((p) => p.key === 'omo test is tomorrow')!.count);
+    expect(out.wordsOfTheYear.map((w) => w.text)).toEqual(['osogbo stake is born', 'amen']);
+    expect(out.wordsOfTheYear[0]!.count).toBe(stats.wordCandidates.phrases.find((p) => p.key === 'osogbo stake is born')!.count);
   });
 
   it('gives each real member at most one award', () => {
     expect(out.awards.map((a) => [a.member, a.title])).toEqual([
-      ['Tobi', 'Minister of Voice Notes'],
-      ['Kemi A.', 'Sticker Distribution Agent'],
-      ['Zainab', 'CEO of Who Has the Material'],
+      ['Josh', 'Minister of Voice Notes'],
+      ['Hannah A.', 'Sticker Distribution Specialist'],
+      ['Grace', 'CEO of Is There Refreshments'],
     ]);
-    expect(out.courseRep).toEqual({ member: 'Course Rep 📚', reason: 'First with every announcement.' });
+    expect(out.courseRep).toEqual({ member: 'YSA Rep 📋', reason: 'First with every Tuesday & Friday announcement.' });
   });
 
   it('drops invented numbers and quoted messages', () => {
@@ -102,8 +103,8 @@ describe('story', () => {
 
   it('does not repeat the year when the group name has it', () => {
     const chapters = buildStory(stats, null);
-    expect(chapters[0]!.caption.headline).toBe('2026: the group chat that never rested');
-    expect(chapters.at(-1)!.caption.headline).toBe('That was SWE 2026');
+    expect(chapters[0]!.caption.headline).toBe('2026: the year Ile-Ife Stake YSA birthed Osogbo Stake');
+    expect(chapters.at(-1)!.caption.headline).toBe('That was Ile-Ife Stake YSA 2026');
   });
 
   it('hides words of the year without Gemini, since raw phrases are fragments', () => {
@@ -121,7 +122,7 @@ describe('story', () => {
     expect(llm.calls).toHaveLength(1);
     const ids = result.chapters.map((c) => c.id);
     expect(ids).toContain('awards');
-    expect(result.chapters.find((c) => c.id === 'headline-act')!.data).toMatchObject({ topic: 'Panic before the 201 test' });
+    expect(result.chapters.find((c) => c.id === 'headline-act')!.data).toMatchObject({ topic: 'Celebrating the birth of Osogbo Stake' });
     expect(result.chapters.find((c) => c.id === 'cover')!.captionSource).toBe('ai');
   });
 
@@ -147,5 +148,45 @@ describe('session', () => {
     const s = session.getState();
     expect(s.status === 'ready' && s.year).toBe(null);
     expect(parse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OpenAI client', () => {
+  it('converts Schema into strict OpenAI JSON schema', () => {
+    const converted = toOpenAiSchema({
+      type: 'OBJECT',
+      properties: {
+        words: { type: 'ARRAY', items: { type: 'STRING' } },
+        note: { type: 'STRING', nullable: true },
+      },
+      required: ['words'],
+    });
+    expect(converted).toEqual({
+      type: 'object',
+      additionalProperties: false,
+      required: ['words', 'note'],
+      properties: {
+        words: { type: 'array', items: { type: 'string' } },
+        note: { type: ['string', 'null'] },
+      },
+    });
+  });
+
+  it('calls the Responses API with strict json_schema and parses JSON output', async () => {
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body.model).toBe('gpt-5.4');
+      expect(body.text.format.type).toBe('json_schema');
+      expect(body.text.format.strict).toBe(true);
+      return new Response(JSON.stringify({ output: [{ type: 'message', content: [{ type: 'output_text', text: '{"ok":true}' }] }] }), { status: 200 });
+    });
+    const client = createOpenAiClient({ apiKey: 'test-key', model: 'gpt-5.4', fetchImpl: fetchImpl as unknown as typeof fetch });
+    const res = await client.generateJson<{ ok: boolean }>({
+      system: 'sys',
+      prompt: 'hi',
+      schema: { type: 'OBJECT', properties: { ok: { type: 'BOOLEAN' } }, required: ['ok'] },
+    });
+    expect(res).toEqual({ ok: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

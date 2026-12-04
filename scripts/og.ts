@@ -24,8 +24,8 @@ body { width: 1200px; height: 630px; overflow: hidden; background: #272727; colo
 .card b { font-family: D; font-size: 84px; line-height: 1; color: #272727; }
 .card span { font-size: 20px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
 .year { position: absolute; left: 56px; top: 40px; font-family: D; font-size: 150px; line-height: 1; color: #9691FF; -webkit-text-stroke: 4px #EFEFEA; }
-.logo { position: absolute; left: 60px; top: 230px; width: 84px; height: 84px; border-radius: 50%; background: #fff; }
-.eyebrow { position: absolute; left: 164px; top: 248px; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; line-height: 1.4; }
+.logo { position: absolute; left: 56px; top: 214px; height: 112px; width: auto; object-fit: contain; }
+.eyebrow { position: absolute; left: 132px; top: 244px; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; line-height: 1.4; }
 .name { position: absolute; left: 56px; top: 340px; width: 640px; font-family: D; font-size: ${size}px; line-height: 1.05; }
 .stats { position: absolute; left: 56px; bottom: 50px; display: flex; gap: 46px; }
 .stats b { display: block; font-family: D; font-size: 52px; line-height: 1; }
@@ -35,10 +35,10 @@ body { width: 1200px; height: 630px; overflow: hidden; background: #272727; colo
 .tape { position: absolute; left: -40px; right: -40px; top: 6px; height: 0; }
 </style></head><body>
 <img class="bg" src="${data('bg/bg-01.jpg', 'image/jpeg')}">
-<div class="card"><span>The group chat, rewound</span><b>#1</b><span>${esc(year)} Lookback</span></div>
+<div class="card"><span>Ile-Ife Nigeria Stake</span><b>#1</b><span>${esc(year)} YSA Wrapped</span></div>
 <div class="year">${esc(year)}</div>
-<img class="logo" src="${data('brand/nacos.webp', 'image/webp')}">
-<div class="eyebrow">The group chat,<br>rewound</div>
+<img class="logo" src="${data('brand/church-symbol.png', 'image/png')}">
+<div class="eyebrow">Ile-Ife Nigeria Stake<br>YSA Wrapped</div>
 <div class="name">${esc(name)}</div>
 <div class="stats">${cover?.messages ? `<div><b class="l">${n(cover.messages)}</b><span>Messages</span></div>` : ''}${cover?.members ? `<div><b>${n(cover.members)}</b><span>People</span></div>` : ''}</div>
 <div class="sticker">Tap to see it 👀</div>

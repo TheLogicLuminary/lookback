@@ -2,9 +2,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { build } from 'vite';
-import { DEFAULT_GEMINI_MODEL } from '../src/config/lookback';
+import { DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_MODEL } from '../src/config/lookback';
 import { withCache, type CacheStore, type CallCounter } from '../src/engine/ai/cache';
 import { createGeminiClient, type LlmClient } from '../src/engine/ai/gemini';
+import { createOpenAiClient } from '../src/engine/ai/openai';
 import { buildFacts } from '../src/engine/ai/interpret';
 import { computeGroupStats } from '../src/engine/analytics/group';
 import { plannedChapters } from '../src/engine/story/build';
@@ -20,7 +21,7 @@ const BUILD_DIR = '.lookback/build';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { year: { type: 'string' }, 'no-ai': { type: 'boolean', default: false }, 'ai-file': { type: 'string' }, facts: { type: 'string' }, queens: { type: 'string' }, members: { type: 'string' }, 'names-from': { type: 'string' }, url: { type: 'string' } },
+  options: { year: { type: 'string' }, 'no-ai': { type: 'boolean', default: false }, 'ai-file': { type: 'string' }, model: { type: 'string' }, facts: { type: 'string' }, queens: { type: 'string' }, members: { type: 'string' }, 'names-from': { type: 'string' }, url: { type: 'string' } },
 });
 
 try {
@@ -61,7 +62,8 @@ function inline(html: string, dir: string): string {
   const read = (src: string) => readFileSync(join(dir, src.replace(/^\//, '')), 'utf8');
   return html
     .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/g, (_, src: string) => `<script type="module">${read(src).replace(/<\/script/gi, '<\\/script')}</script>`)
-    .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, (_, href: string) => `<style>${read(href).replace(/<\/style/gi, '<\\/style')}</style>`);
+    .replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g, (_, href: string) => `<style>${read(href).replace(/<\/style/gi, '<\\/style')}</style>`)
+    .replace(/<link rel="icon" type="([^"]+)" href="([^"]+)"\s*\/?>/g, (_, type: string, href: string) => `<link rel="icon" type="${type}" href="data:${type};base64,${readFileSync(join(dir, href.replace(/^\//, ''))).toString('base64')}" />`);
 }
 
 const file = pickChat();
@@ -90,8 +92,8 @@ try {
     : [];
   if (values.members) {
     const stats = computeGroupStats(chat, year);
-    writeFileSync(values.members, `Put x inside the brackets for every girl, then save.\n\n${stats.members.map((m) => `[ ] ${m.name}`).join('\n')}\n`);
-    console.log(`Member list written to ${values.members}. Mark the girls with [x] and save it as ${join(CHATS, 'queens.txt')}.`);
+    writeFileSync(values.members, `Put x inside the brackets for every sister, then save.\n\n${stats.members.map((m) => `[ ] ${m.name}`).join('\n')}\n`);
+    console.log(`Member list written to ${values.members}. Mark the sisters with [x] and save it as ${join(CHATS, 'queens.txt')}.`);
     process.exit(0);
   }
   if (values.facts) {
@@ -102,13 +104,24 @@ try {
   }
 
   const aiFile = values['ai-file'];
-  const apiKey = process.env.VITE_GEMINI_API_KEY;
-  const useAi = !aiFile && !values['no-ai'] && !!apiKey;
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  const geminiKey = (process.env.VITE_GEMINI_API_KEY ?? process.env.GEMINI_API_KEY)?.trim();
+  const provider = !aiFile && !values['no-ai'] ? (openAiKey ? 'openai' : geminiKey ? 'gemini' : null) : null;
   const calls: CallCounter = { network: 0, cached: 0 };
   mkdirSync(CHATS, { recursive: true });
-  const model = process.env.VITE_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const model =
+    values.model?.trim() ||
+    (provider === 'openai'
+      ? process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL
+      : process.env.VITE_GEMINI_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL);
   const fromFile: LlmClient | null = aiFile ? { generateJson: async <T,>() => JSON.parse(readFileSync(aiFile, 'utf8')) as T } : null;
-  const llm = fromFile ?? (useAi ? withCache(createGeminiClient({ apiKey: apiKey!, model }), fileStore(join(CHATS, '.ai-cache.json')), `lookback:${model}`, calls) : null);
+  const rawClient: LlmClient | null =
+    provider === 'openai'
+      ? createOpenAiClient({ apiKey: openAiKey!, model })
+      : provider === 'gemini'
+        ? createGeminiClient({ apiKey: geminiKey!, model })
+        : null;
+  const llm = fromFile ?? (rawClient ? withCache(rawClient, fileStore(join(CHATS, '.ai-cache.json')), `lookback:${provider}:${model}`, calls) : null);
 
   const result = await buildLookback(chat, {
     year,
@@ -116,8 +129,9 @@ try {
     queens,
     onProgress: (p) => console.log(`  ${p.detail}`),
   });
-  if (result.aiError) console.log(`  Gemini was unavailable (${result.aiError}), so slides use plain text.`);
-  if (useAi) console.log(`  Gemini: ${calls.network} call${calls.network === 1 ? '' : 's'} sent, ${calls.cached} from cache`);
+  const providerLabel = provider === 'openai' ? `OpenAI (${model})` : `Gemini (${model})`;
+  if (result.aiError) console.log(`  ${providerLabel} was unavailable (${result.aiError}), so slides use plain text.`);
+  if (provider) console.log(`  ${providerLabel}: ${calls.network} call${calls.network === 1 ? '' : 's'} sent, ${calls.cached} from cache`);
   if (aiFile) console.log(`  Copy from ${aiFile}, no AI calls made`);
   for (const d of result.ai?.dropped ?? []) console.log(`  dropped ${d.field}: ${d.reason}`);
 
@@ -151,7 +165,7 @@ try {
   const slug = slugify(`${deck.groupName ?? basename(file).replace(/\.\w+$/, '')}${deck.year && !deck.groupName?.includes(String(deck.year)) ? `-${deck.year}` : ''}`);
   const outDir = join('websites', slug);
   mkdirSync(outDir, { recursive: true });
-  const title = `${(deck.groupName ?? 'Lookback').replace(/[<>&"]/g, '')} · ${deck.year ?? ''} Lookback`;
+  const title = `${(deck.groupName ?? 'Ile-Ife Nigeria Stake YSA').replace(/[<>&"]/g, '')} · ${deck.year ?? ''} YSA Wrapped`;
   const hasOg = writeOg(deck, join(outDir, 'og.png'));
   const base = values.url ? values.url.replace(/\/+$/, '') + '/' : '';
   const desc = `${n(result.stats.totals.messages)} messages, ${result.stats.totals.activeMembers} people, one group chat. Tap through the year.`;
@@ -164,7 +178,7 @@ try {
     ...(hasOg ? [`<meta property="og:image" content="${base}og.png" />`, '<meta property="og:image:width" content="1200" />', '<meta property="og:image:height" content="630" />', '<meta name="twitter:card" content="summary_large_image" />', `<meta name="twitter:image" content="${base}og.png" />`] : []),
     ...(values.url ? ['<script defer src="/_vercel/insights/script.js"></script>'] : []),
   ].join('\n    ');
-  const html = inline(readFileSync(join(BUILD_DIR, 'index.html'), 'utf8'), BUILD_DIR).replace('<title>Lookback</title>', `<title>${title}</title>\n    ${meta}`);
+  const html = inline(readFileSync(join(BUILD_DIR, 'index.html'), 'utf8'), BUILD_DIR).replace(/<title>.*?<\/title>/, `<title>${title}</title>\n    ${meta}`);
   writeFileSync(join(outDir, 'index.html'), html);
   if (!hasOg) console.log('OG image skipped (needs macOS with Swift).');
   rmSync(BUILD_DIR, { recursive: true, force: true });

@@ -29,29 +29,32 @@ export interface Interpretation {
 }
 
 const CHAPTER_BRIEFS: Record<ChapterId, string> = {
-  cover: 'Opening flyer for the whole group and year. Do not repeat the group name in the headline.',
+  cover: 'Opening flyer for the Ile-Ife Nigeria Stake YSA group and year. Do not repeat the group name in the headline.',
   'big-number': 'The total number of messages this year (FACTS.totals.messages) and words typed (FACTS.totals.words).',
   'headline-act': 'Only the single busiest burst, FACTS.bursts[0]: its day, message count and what it was about.',
   'breaking-news': 'All five loudest bursts in FACTS.bursts, told like breaking news headlines.',
   'exam-season': 'How activity rose and fell across the months: FACTS.peakMonth and FACTS.quietestMonth.',
-  clock: 'The hour of the day the group is busiest (FACTS.rhythm.peakHour) and how little happens after midnight (FACTS.rhythm.nightSharePercent).',
+  clock: 'The hour of the day the group is busiest (FACTS.rhythm.peakHour), peak weekday, and after-midnight share (FACTS.rhythm.nightSharePercent). Note: YSA gathering activities are on Tuesdays and Fridays.',
   'main-characters': 'The five members who sent the most messages, FACTS.leaders.talkers. They are the main characters.',
-  queens: 'The women in FACTS.members marked queen: true who talked the most.',
-  couples: 'The pairs who reply to each other the most, FACTS.duo first. Campus couples, allegedly. Never claim they are dating.',
-  beef: 'The pairs in FACTS.backAndForth who keep going back and forth fast: the beef board, all in good fun.',
-  'real-oracle': 'The member whose messages pull the most replies (repliesReceived compared with messages): the one everybody listens to.',
-  tribes: 'The interest tribes you found (your tribes picks).',
-  market: 'The sellers in your market picks: who sells what in this group. Jumia, Konga and Temu are shaking.',
+  queens: 'The sisters in FACTS.members marked queen: true who talked the most.',
+  'birthday-squad': 'How many Happy Birthday messages this stake sent (FACTS.birthdays.total) and the top birthday well-wishers (FACTS.birthdays.leaders).',
+  couples: 'The pairs who reply to each other the most, FACTS.duo first. Iconic chat duos and tag-team buddies who always bounce off each other. Keep it fun and platonic, never imply romance, dating, or matchmaking.',
+  beef: 'The pairs in FACTS.backAndForth who keep going back and forth fast: friendly debate board, all in good fun.',
+  'real-oracle': 'The single member in FACTS.oracle whose messages pull the highest reply rate. Name FACTS.oracle.member and use their exact percentage.',
+  tribes: 'The fellowship interest crews you found (your tribes picks).',
+  market: 'The YSA entrepreneurs and sellers in your market picks: who sells what in this group. Supporting local Ile-Ife & Osogbo YSA talent.',
   customers: 'Members who keep replying to price posts: always asking how much, rarely buying.',
-  'ask-and-answer': 'Who asked the most questions and who answered the most: the help desk.',
+  'ask-and-answer': 'Who asked the most questions and who answered the most: the YSA help desk.',
   'the-plug': 'Who shares the most links, FACTS.leaders.links.',
-  'channel-lord': 'Who keeps dropping WhatsApp channel links, FACTS.channels: parking everybody in their channels.',
-  ghosts: 'Of FACTS.totals.joined people who joined this year, FACTS.totals.silentMembers never sent a message; FACTS.totals.left people left or were removed.',
-  deleted: 'Deleted messages (FACTS.totals.deleted, FACTS.leaders.deleted) and edited ones (FACTS.totals.edited): the crime scene.',
+  'channel-lord': 'Who keeps dropping WhatsApp channel links, FACTS.channels: keeping everybody plugged in.',
+  ghosts: 'Of FACTS.totals.joined people who joined this year, FACTS.totals.silentMembers never sent a message; FACTS.totals.left people left or moved on (some perhaps to the new Osogbo Stake!).',
+  deleted: 'Deleted messages (FACTS.totals.deleted, FACTS.leaders.deleted) and edited ones (FACTS.totals.edited): fast fingers and quick repentance.',
   'words-of-year': 'The words and phrases this group lived on (your wordsOfTheYear picks).',
+  'emoji-wall': 'The top emojis that defined this stake chat (FACTS.topEmoji).',
   'by-the-numbers': 'The whole year in raw counts: words, media, emoji, links, longest streak.',
-  awards: 'The Hall of Fame, a long list of awards for everyone: hype up the ceremony, no single winner.',
-  'final-flyer': 'Closing flyer, a warm sign-off for the year.',
+  'stake-milestone': 'Tribute slide celebrating Ile-Ife Nigeria Stake YSA Tuesday & Friday gatherings (FACTS.stakeMilestone) and the historic year Ile-Ife Stake split to birth Osogbo Stake.',
+  awards: 'The Ile-Ife Nigeria Stake YSA Hall of Fame, a long list of awards for everyone: hype up the awards night, no single winner.',
+  'final-flyer': 'Closing flyer, a warm, celebratory sign-off for Ile-Ife Nigeria Stake YSA (and a loving nod to birthing Osogbo Stake—two stakes, one YSA family).',
   board: '',
 };
 
@@ -92,7 +95,14 @@ export function buildFacts(stats: GroupStats, chat: ParsedChat, queens: Readonly
     totals: stats.totals,
     rhythm: { peakHour: hourLabel(stats.rhythm.peakHour), nightSharePercent: Math.round(stats.rhythm.nightShare * 100) },
     duo: stats.duo && { members: [displayName(stats.duo.a), displayName(stats.duo.b)], replies: stats.duo.count },
-    backAndForth: stats.beefs.slice(0, 3).map((b) => ({ members: [displayName(b.a), displayName(b.b)], rallies: b.rallies, longestRally: b.longest })),
+    oracle: (() => {
+      const top = stats.members
+        .filter((m) => displayName(m.name).trim() && m.messages >= 200)
+        .map((m) => ({ member: displayName(m.name), replies: m.pulled, messages: m.messages, ratioPercent: Math.round((m.pulled / m.messages) * 100) }))
+        .sort((a, b) => b.ratioPercent - a.ratioPercent || b.replies - a.replies)[0];
+      return top ?? null;
+    })(),
+    backAndForth: stats.beefs.slice(0, 3).map((b) => ({ members: [displayName(b.a), displayName(b.b)], replies: undefined, rallies: b.rallies, longestRally: b.longest })),
     busiestDay: stats.days.busiest && { date: dayLabel(stats.days.busiest.date), messages: stats.days.busiest.count },
     longestStreakDays: stats.days.longestStreak?.days ?? null,
     peakMonth: monthLabel(stats.peakMonth),
@@ -113,6 +123,19 @@ export function buildFacts(stats: GroupStats, chat: ParsedChat, queens: Readonly
       top: [...stats.members].sort((a, b) => b.channels - a.channels).filter((m) => m.channels > 0).slice(0, 3).map((m) => ({ member: displayName(m.name), links: m.channels, differentChannels: m.channelSet.size })),
     },
     wordCandidates: [...stats.wordCandidates.phrases, ...stats.wordCandidates.words].slice(0, AI_LIMITS.maxWordCandidates).map((c) => ({ text: c.key, count: c.count })),
+    topEmoji: stats.emoji.slice(0, 8).map((e) => ({ emoji: e.key, count: e.count })),
+    birthdays: {
+      total: stats.ysa.birthdays,
+      leaders: stats.ysa.birthdayLeaders.slice(0, 5).map((c) => ({ member: displayName(c.key), count: c.count })),
+    },
+    stakeMilestone: {
+      tuesdayMessages: stats.ysa.tuesdayMessages,
+      fridayMessages: stats.ysa.fridayMessages,
+      gatheringDayMessages: stats.ysa.gatheringDayMessages,
+      osogboMentions: stats.ysa.osogboMentions,
+      osogboPeakDate: stats.ysa.osogboPeakDate && dayLabel(stats.ysa.osogboPeakDate),
+      longestStreakDays: stats.days.longestStreak?.days ?? null,
+    },
     members: awardees.map((s) => ({
       member: displayName(s.name),
       messages: s.messages,
@@ -136,24 +159,46 @@ export function buildFacts(stats: GroupStats, chat: ParsedChat, queens: Readonly
 
 export type Facts = ReturnType<typeof buildFacts>;
 
-const SYSTEM = `You write the copy for Lookback, a year in review of one WhatsApp group chat, in the spirit of Spotify Wrapped.
-The group is usually Nigerian university classmates. Your job is to make the whole class laugh out loud and screenshot every slide.
+const SYSTEM = `You are the funniest friend in the Ile-Ife Nigeria Stake YSA WhatsApp group (The Church of Jesus Christ of Latter-day Saints), writing the captions and awards for your group's year-in-review slides.
 
-Voice: very funny. Write like the funniest person in the class: Nigerian campus humour, a sprinkle of Pidgin where it lands ("omo", "e no easy", "na so"), playful exaggeration, savage but loving. Never flat, never corporate, never motivational.
+Real context about this stake (weave in naturally only when relevant, never force it onto every slide):
+- This is Ile-Ife Nigeria Stake YSA, a whole stake, not one ward.
+- Regular YSA gathering activities happen on Tuesdays and Fridays.
+- A big milestone this year: Ile-Ife Nigeria Stake grew big enough to split and birth Osogbo Stake. Same YSA family, just two stakes now.
 
-Rules:
-- Every joke must be built on something real in FACTS. Use only numbers that appear in FACTS; never calculate or invent one.
-- Never quote a message word for word. Joke about habits, timing and topics, not what someone said.
-- Tease, never wound: nothing about anyone's looks, intelligence, grades, real money, religion or health. No slurs, no sexual content, never claim two real members are actually dating. Playful persona titles are welcome when a member's vibe fits (sweet-talking everyone, lots of hearts = Lover Boy; generous, always settling people = Sugar Mommy (Allegedly)); keep them obviously a joke.
-- Words of the year must be chosen from FACTS.wordCandidates exactly as written: pick 5 to 8 that feel like this group's slang or running jokes, skipping plain filler.
-- For each burst, give a topic of at most 8 words saying what the group was talking about. No names.
-- Awards: be wildly creative. Hand a funny made-up title (at most 8 words) to as many members in FACTS.members as you can, up to ${MAX_AWARDS}, one title each, no two the same. Read each member's sample to find their persona: the lover boy, the sugar mommy, the one who says rubbish with full chest, the bookworm, the pastor, the gist merchant, the motivational speaker, the ghost. Styles to riff on, not copy: ${AWARD_IDEAS.join('; ')}. Each gets a one-line reason built on their real numbers or habits, written like a roast at a dinner award night.
-- courseRep: the member who posts announcements and keeps everyone informed, with a funny one-line reason.
-- groupPersonality: a short funny title for the whole group and one line explaining it.
-- tribes: from each member's distinctWords and sample, find 3 to 6 interest tribes in this group (Anime Lovers, Football Pundits, Politics Debaters, Gamers, Crypto Bros, Gym Rats, whatever is really there). Each tribe: a funny name (at most 5 words), 2 to 6 members whose words clearly show it, and one roast line. Only make a tribe the words support.
-- market: for members with priceMessages above 0 whose sample or distinctWords show they sell something, say what they sell in at most 6 words (perfume, food, gadgets, data, Temu hauls, ...). Skip members who only mention fees or prices.
-- Members marked queen: true are women; give them titles that fit (Queen, Mummy, Madam) where it lands. Never guess anyone else's gender.
-- captions: one per chapter in CHAPTERS, in order. Headline up to 9 words, body up to 30 words. Each caption must be funny. No hashtags.`;
+How to write (this matters more than anything):
+- Sound like a real, sharp, funny human friend talking after church or walking back from Friday gathering. Deadpan observations, dry wit, short punchy sentences, unexpected punchlines, light effortless Nigerian English where it fits naturally.
+- Keep it clean, kind, and respectful of the Savior and sacred things, while still being genuinely hilarious.
+- NEVER sound like an AI or a corporate copywriter. Specifically:
+  - ZERO em-dashes (—) and ZERO en-dashes (–). Use a period or comma, or just write two short sentences.
+  - ZERO semicolons (;) and NO unnecessary punctuation (no "!!", "??", "..." spam).
+  - NO AI buzzwords or cliches: never use "energy", "vibe", "vibes", "chaos", "organized chaos", "institution", "legendary", "epic", "iconic", "delve", "tapestry", "testament", "unstoppable", "journey", "seasoning", "missionaries of", "quietly", "proper X behavior", "full X mode".
+  - NO "Not just X, it's Y" or "Did not come to X, came to Y" or "From X to Y, this year gave us A, B, C, and D" templates.
+  - NO lazy lists of three or four abstract nouns ("fellowship, gist, growth, and screenshots" / "laughs, love, and fellowship"). Make ONE concrete, funny point instead.
+  - Keep captions short and tight: headlines 3 to 7 words, bodies 10 to 22 words. Leave room for the punchline to land.
+  - NEVER explain how stats or metrics were calculated (do not mention counting rules, time windows, or methodology). Just tell the joke.
+
+Examples of the exact tone we want (riff on this voice, do not copy):
+- "Alexander had 504 messages and Kelvin had 503. One single text decided first place."
+- "730 happy birthday messages. At this point this group is just a calendar with jokes."
+- "October did all the heavy lifting. August barely logged in."
+- "10 PM is when everyone suddenly finds their phone. Only 1% after midnight though, good saints."
+- "GOZIE led the delete board. Whatever was in those messages stays between you and heaven."
+- "34 people moved on this year, plenty of them to the new Osogbo Stake. Same family, new group chat."
+
+Data and safety rules:
+- Every joke must come from something real in FACTS. Use ONLY numbers that appear in FACTS; never invent or calculate a number.
+- Never quote a message word for word (no 6+ consecutive words from any chat message). Joke about habits, timing, and topics instead.
+- Tease gently, never wound: nothing about looks, worthiness, testimony, intelligence, real money, or health. No profanity, slurs, or crude content, and never claim two real members are actually dating.
+- wordsOfTheYear: choose 5 to 8 entries from FACTS.wordCandidates EXACTLY as written, picking real group catchphrases and running topics while skipping plain grammar filler ("of the", "for the", "if you", "will be", "i no" unless truly a catchphrase).
+- burstTopics: for each burst in FACTS.bursts, give a short clear topic (at most 7 words, no member names).
+- awards: hand a witty, original title (2 to 6 words) to as many members in FACTS.members as you can, up to ${MAX_AWARDS}, one per member, all unique. Do not repeat formulaic patterns like "Minister of X" or "Chief X Officer" over and over. Read each member's numbers and sample to write a short, dry, genuinely funny one-line reason. Ideas to riff on (not copy): ${AWARD_IDEAS.join('; ')}.
+- courseRep: the member who posts stake announcements and Tuesday/Friday gathering updates, with one funny line.
+- groupPersonality: a short witty title (2 to 5 words) for Ile-Ife Stake YSA and one punchy line.
+- tribes: from distinctWords and sample, find 3 to 5 real sub-crews in this chat (short funny name of 2 to 4 words, 2 to 5 members supported by the data, one funny line).
+- market: for members with priceMessages above 0 whose sample shows they sell something, name what they sell in at most 5 words. Skip activity fees or transport fares.
+- Members marked queen: true are sisters; give them fitting titles where it lands. Never guess anyone else's gender.
+- captions: one per chapter in CHAPTERS, in order. Headline up to 7 words, body up to 24 words. No hashtags, no em-dashes, no en-dashes, no semicolons.`;
 
 function schemaFor(chapters: readonly ChapterId[], members: string[], bursts: number): Schema {
   return {
@@ -251,7 +296,15 @@ export function validate(raw: Raw, facts: Facts, isQuote: (text: string) => bool
     }
     return bad.length === 0;
   };
-  const clean = (s: unknown) => (typeof s === 'string' ? s.trim() : '');
+  const clean = (s: unknown) =>
+    typeof s === 'string'
+      ? s
+          .replace(/\s*[—–]\s*/g, ', ')
+          .replace(/\s*;\s*/g, '. ')
+          .replace(/([!?]){2,}/g, '$1')
+          .replace(/\s+/g, ' ')
+          .trim()
+      : '';
 
   const candidates = new Map(facts.wordCandidates.map((c) => [c.text.toLowerCase(), c]));
   const wordsOfTheYear = (raw.wordsOfTheYear ?? [])

@@ -9,7 +9,9 @@ const MAX_BURSTS = 5;
 const TOP = 10;
 const RALLY_GAP_MS = 5 * 60_000;
 const RALLY_MIN = 6;
-const PRICE_RE = /(?:₦|#|\bN)\s?\d[\d,]{2,}|\b\d+(?:\.\d+)?\s?k\b/i;
+const PRICE_RE = /(?:₦|\$|£|€|#|\bN)\s?\d[\d,]{1,}|\b\d+(?:\.\d+)?\s?k\b/i;
+const BIRTHDAY_RE = /\b(?:happy\s+birthday|hbd|birthday\s+to\s+you|wishing\s+you[^.!?\n]{0,30}birthday)\b/i;
+const OSOGBO_RE = /\b(?:osogbo|oshogbo)\b/i;
 const DISTINCT_MIN = 3;
 
 const URL_RE = /https?:\/\/[^\s<>()]+/gi;
@@ -58,6 +60,7 @@ export interface MemberStat {
   prices: number;
   inquiries: number;
   pulled: number;
+  birthdays: number;
   distinct: string[];
 }
 
@@ -103,6 +106,15 @@ export interface GroupStats {
   mediaTypesKnown: boolean;
   domains: Count[];
   wordCandidates: { words: Count[]; phrases: Count[] };
+  ysa: {
+    birthdays: number;
+    birthdayLeaders: Count[];
+    tuesdayMessages: number;
+    fridayMessages: number;
+    gatheringDayMessages: number;
+    osogboMentions: number;
+    osogboPeakDate: string | null;
+  };
   leaders: {
     talkers: Count[];
     night: Count[];
@@ -232,7 +244,7 @@ export function computeGroupStats(chat: ParsedChat, year: number | null = defaul
         name, messages: 0, words: 0, media: {}, deleted: 0, edited: 0, links: 0, channels: 0, channelSet: new Set(), questions: 0, answers: 0, starters: 0, night: 0,
         peakHour: null, signatureEmoji: null, activeDays: 0, first: ts, last: ts,
         early: 0, weekend: 0, lecture: 0, oneWord: 0, essays: 0, longestWords: 0, emojiCount: 0, shouts: 0, exclaims: 0,
-        killers: 0, firstOfDay: 0, doubleTexts: 0, mentions: 0, longestAbsence: 0, prices: 0, inquiries: 0, pulled: 0, distinct: [],
+        killers: 0, firstOfDay: 0, doubleTexts: 0, mentions: 0, longestAbsence: 0, prices: 0, inquiries: 0, pulled: 0, birthdays: 0, distinct: [],
         hours: new Array<number>(24).fill(0), emoji: new Map(), days: new Set(),
       };
       members.set(name, s);
@@ -253,6 +265,9 @@ export function computeGroupStats(chat: ParsedChat, year: number | null = defaul
   const rallies = new Map<string, { rallies: number; longest: number }>();
   const memberWords = new Map<string, Map<string, number>>();
   const groupWords = new Map<string, number>();
+  const osogboDays = new Map<string, number>();
+  let birthdayTotal = 0;
+  let osogboMentions = 0;
   let lastPrice: { author: string; ts: number; buyers: Set<string> } | null = null;
   let rally = { key: '', len: 0 };
   let run = 0;
@@ -348,6 +363,16 @@ export function computeGroupStats(chat: ParsedChat, year: number | null = defaul
         const host = new URL(url).hostname.replace(/^www\./, '');
         domains.set(host, (domains.get(host) ?? 0) + 1);
       } catch {}
+    }
+
+    if (m.text && BIRTHDAY_RE.test(m.text)) {
+      s.birthdays++;
+      birthdayTotal++;
+    }
+    if (m.text && OSOGBO_RE.test(m.text)) {
+      osogboMentions++;
+      const dk = dateKey(m.ts);
+      osogboDays.set(dk, (osogboDays.get(dk) ?? 0) + 1);
     }
 
     if (m.kind !== 'text') return;
@@ -479,6 +504,15 @@ export function computeGroupStats(chat: ParsedChat, year: number | null = defaul
     mediaTypesKnown: !mediaTotals.unknown,
     domains: top(domains, 8),
     wordCandidates: ngrams(messages),
+    ysa: {
+      birthdays: birthdayTotal,
+      birthdayLeaders: leader((s) => s.birthdays),
+      tuesdayMessages: weekdays[1]!,
+      fridayMessages: weekdays[4]!,
+      gatheringDayMessages: weekdays[1]! + weekdays[4]!,
+      osogboMentions,
+      osogboPeakDate: top(osogboDays, 1)[0]?.key ?? null,
+    },
     leaders: {
       talkers: leader((s) => s.messages),
       night: leader((s) => s.night),

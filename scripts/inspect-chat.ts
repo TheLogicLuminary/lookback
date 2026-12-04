@@ -1,21 +1,22 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_GEMINI_MODEL } from '../src/config/lookback';
+import { DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_MODEL } from '../src/config/lookback';
 import { withCache, type CacheStore, type CallCounter } from '../src/engine/ai/cache';
 import { createGeminiClient, type LlmClient } from '../src/engine/ai/gemini';
+import { createOpenAiClient } from '../src/engine/ai/openai';
 import { displayName } from '../src/engine/ai/interpret';
 import { buildLookback, readChat } from '../src/engine/pipeline';
 import { ChatError } from '../src/engine/types';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { year: { type: 'string' }, ai: { type: 'boolean', default: false }, out: { type: 'string' } },
+  options: { year: { type: 'string' }, ai: { type: 'boolean', default: false }, model: { type: 'string' }, out: { type: 'string' } },
 });
 
 const file = positionals[0];
 if (!file) {
-  console.error('Usage: npm run inspect -- <chat.txt|chat.zip> [--year 2026|all] [--ai] [--out result.json]');
+  console.error('Usage: npm run inspect -- <chat.txt|chat.zip> [--year 2026|all] [--ai] [--model gpt-5.4] [--out result.json]');
   process.exit(1);
 }
 
@@ -36,14 +37,25 @@ function fileStore(path: string): CacheStore {
   };
 }
 
-function gemini(counter: CallCounter): LlmClient | null {
-  const apiKey = process.env.VITE_GEMINI_API_KEY;
-  if (!apiKey) {
-    console.warn('--ai needs VITE_GEMINI_API_KEY in .env');
-    return null;
+function aiClient(counter: CallCounter): { client: LlmClient; label: string } | null {
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  if (openAiKey) {
+    const model = values.model?.trim() || process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
+    return {
+      client: withCache(createOpenAiClient({ apiKey: openAiKey, model }), fileStore(CACHE_FILE), `lookback:openai:${model}`, counter),
+      label: `OpenAI (${model})`,
+    };
   }
-  const model = process.env.VITE_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
-  return withCache(createGeminiClient({ apiKey, model }), fileStore(CACHE_FILE), `lookback:${model}`, counter);
+  const geminiKey = (process.env.VITE_GEMINI_API_KEY ?? process.env.GEMINI_API_KEY)?.trim();
+  if (geminiKey) {
+    const model = values.model?.trim() || process.env.VITE_GEMINI_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+    return {
+      client: withCache(createGeminiClient({ apiKey: geminiKey, model }), fileStore(CACHE_FILE), `lookback:gemini:${model}`, counter),
+      label: `Gemini (${model})`,
+    };
+  }
+  console.warn('--ai needs OPENAI_API_KEY or VITE_GEMINI_API_KEY in .env');
+  return null;
 }
 
 const n = (x: number) => x.toLocaleString('en-US');
@@ -51,9 +63,10 @@ const n = (x: number) => x.toLocaleString('en-US');
 try {
   const chat = readChat(new Uint8Array(readFileSync(file)), basename(file), (p) => console.log(`  [${p.stage}] ${p.detail}`));
   const calls: CallCounter = { network: 0, cached: 0 };
+  const activeAi = values.ai ? aiClient(calls) : null;
   const result = await buildLookback(chat, {
     year: values.year === 'all' ? null : values.year ? Number(values.year) : undefined,
-    llm: values.ai ? gemini(calls) : null,
+    llm: activeAi?.client ?? null,
   });
   const { stats, ai } = result;
 
@@ -71,7 +84,7 @@ try {
     if (ai.dropped.length) console.log(`Dropped AI output: ${JSON.stringify(ai.dropped)}`);
   }
   if (result.aiError) console.log(`AI error: ${result.aiError}`);
-  if (values.ai) console.log(`Gemini calls: ${calls.network} sent, ${calls.cached} from cache`);
+  if (activeAi) console.log(`${activeAi.label} calls: ${calls.network} sent, ${calls.cached} from cache`);
   console.log(`\nSlides (${result.chapters.length}):`);
   for (const c of result.chapters) console.log(`  ${c.id.padEnd(16)} ${c.caption.headline} | ${c.caption.body}`);
   if (values.out) {
